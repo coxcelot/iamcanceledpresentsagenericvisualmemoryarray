@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I am canceled PRESENTS: A Visual Generic Memory Array</title>
+    
+    <!-- External Libraries -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300..800;1,300..800&family=Inter:wght@300..700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#eefcfc', 100: '#d0f6f6', 500: '#3ecfcf', 600: '#2fb5b5', 700: '#258f8f', 900: '#144f4f' },
+                        cyber: { bg: '#0d0f12', surface: '#131619', surface2: '#181c20', border: '#252c35' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* CSS Variables */
+        :root {
+            --font-body: 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --color-bg: #0d0f12;
+            --color-surface: #131619;
+            --color-surface-2: #181c20;
+            --color-surface-offset: #1d2228;
+            --color-border: #252c35;
+            --color-divider: #1e2530;
+            --color-text: #c8d4e0;
+            --color-text-muted: #6b7a8a;
+            --color-text-faint: #3d4a56;
+            --color-primary: #3ecfcf;
+            --color-primary-glow: rgba(62, 207, 207, 0.15);
+        }
+
+        /* Base Spatial Harness Styles */
+        body { margin: 0; overflow: hidden; background-color: #000; font-family: var(--font-body); color: var(--color-text); }
+        #webgl-container, #css3d-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #css3d-container { pointer-events: none; }
+        .monitor-screen { pointer-events: auto; background: var(--color-bg); border: 2px solid #333; box-sizing: border-box; overflow: hidden; box-shadow: 0 0 20px rgba(0, 255, 0, 0.1); position: relative; }
+        
+        #autopilot-overlay { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); color: #0f0; font-size: 24px; font-weight: bold; text-shadow: 0 0 10px #0f0; display: none; z-index: 100; pointer-events: none; }
+        #status-overlay { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); color: #0ff; font-size: 18px; font-weight: bold; text-shadow: 0 0 8px #0ff; display: none; z-index: 101; pointer-events: none; background: rgba(0,20,40,0.8); padding: 10px 20px; border: 1px solid #0ff; }
+
+        /* Scoped Styles */
+        .premium-card { background-color: var(--color-surface); border: 1px solid var(--color-border); border-radius: 0.75rem; }
+        .font-mono-custom { font-family: var(--font-mono) !important; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--color-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--color-primary); }
+        .glowing-dot { box-shadow: 0 0 10px var(--color-primary); }
+
+        /* Markdown Styling */
+        .markdown-body { color: #c8d4e0; font-family: var(--font-body); padding: 20px; font-size: 14px; line-height: 1.6; }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 { color: #3ecfcf; border-bottom: 1px solid #252c35; padding-bottom: 5px; margin-top: 20px; }
+        .markdown-body a { color: #2fb5b5; text-decoration: none; }
+        .markdown-body code { background: #1d2228; padding: 2px 4px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.9em; }
+        .markdown-body pre { background: #181c20; padding: 15px; border-radius: 8px; overflow-x: auto; border: 1px solid #252c35; }
+        .markdown-body pre code { background: none; padding: 0; }
+        .markdown-body blockquote { border-left: 4px solid #3ecfcf; padding-left: 15px; color: #6b7a8a; margin-left: 0; }
+        .markdown-body ul { list-style-type: disc; padding-left: 20px; }
+
+        /* SVGs for Memory Array */
+        .svg-node { transition: fill 0.2s, stroke 0.2s, transform 0.2s; cursor: pointer; }
+        .svg-node:hover { stroke: #fff; stroke-width: 3; }
+        .svg-pulse { animation: pulseAnim 1s infinite alternate; }
+        @keyframes pulseAnim { from { r: 15; fill: #00ff00; } to { r: 25; fill: #005500; } }
+
+        /* Hook Point System Styles */
+        .hook-container { width: 100%; height: 100%; position: relative; }
+        .hook-btn {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            opacity: 0; transition: all 0.3s ease; z-index: 50; 
+            background: rgba(0, 0, 0, 0.7); border: 2px solid var(--color-primary); 
+            border-radius: 50%; width: 60px; height: 60px; cursor: pointer; 
+            display: flex; align-items: center; justify-content: center; color: var(--color-primary);
+            box-shadow: 0 0 15px var(--color-primary-glow);
+        }
+        .hook-container:hover .hook-btn { opacity: 0.8; }
+        .hook-btn:hover { opacity: 1 !important; transform: translate(-50%, -50%) scale(1.1); background: var(--color-primary-glow); }
+        
+        .hook-menu {
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(13, 15, 18, 0.95); border: 1px solid var(--color-primary); z-index: 60; 
+            padding: 15px; flex-direction: column; gap: 8px; border-radius: 8px; box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px); min-width: 250px;
+        }
+        .hook-menu.active { display: flex; }
+        .hook-menu-btn {
+            background: var(--color-surface-2); color: var(--color-text); border: 1px solid var(--color-border);
+            padding: 8px 12px; text-align: left; font-family: var(--font-mono); font-size: 12px; cursor: pointer;
+            transition: all 0.2s; border-radius: 4px;
+        }
+        .hook-menu-btn:hover { background: var(--color-primary-glow); border-color: var(--color-primary); color: #fff; }
+        
+        .close-hook-menu {
+            position: absolute; top: 5px; right: 5px; cursor: pointer; color: var(--color-text-muted);
+            font-size: 16px; background: none; border: none; padding: 0 5px;
+        }
+        .close-hook-menu:hover { color: #f00; }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="webgl-container"></div>
+    <div id="css3d-container"></div>
+    <div id="autopilot-overlay">GLOBAL MEMORY PULSE ENGAGED</div>
+    <div id="status-overlay"></div>
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="global-import-upload" accept=".json" style="display:none" onchange="handleGlobalUpload(event)" />
+    <input type="file" id="selective-upload" accept=".json,.md,.txt,.png,.jpg,.jpeg,.gif,.webp" style="display:none" onchange="handleSelectiveUpload(event)" />
+
+    <!-- Three.js setup -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // --- SPATIAL CORE ---
+        let scene, camera, rendererWebGL, rendererCSS, controls;
+        let autopilotButtonMesh, virtualMouseMesh, folderMesh, savePowerButtonMesh, importKeyMesh;
+        let isAutopilotActive = false;
+        let keyboardKeys = {}; 
+        let paperCount = 1;
+        let activeUploadScreenId = null;
+
+        // --- MODULAR SCREEN STATE REGISTRY ---
+        const screenStates = {};
+
+        initSpatialEnvironment();
+        animateSpatialEnvironment();
+
+        function initSpatialEnvironment() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000500, 0.015);
+
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 25, 65);
+
+            rendererWebGL = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            rendererWebGL.setSize(window.innerWidth, window.innerHeight);
+            rendererWebGL.setPixelRatio(window.devicePixelRatio);
+            rendererWebGL.shadowMap.enabled = true;
+            document.getElementById('webgl-container').appendChild(rendererWebGL.domElement);
+
+            rendererCSS = new THREE.CSS3DRenderer();
+            rendererCSS.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('css3d-container').appendChild(rendererCSS.domElement);
+
+            controls = new THREE.OrbitControls(camera, rendererCSS.domElement);
+            controls.target.set(0, 15, 0);
+            controls.maxPolarAngle = Math.PI / 2 + 0.1;
+            controls.minDistance = 5;
+            controls.maxDistance = 120;
+
+            const ambientLight = new THREE.AmbientLight(0x222222);
+            scene.add(ambientLight);
+
+            const spotLight = new THREE.SpotLight(0x00ff00, 1.5);
+            spotLight.position.set(0, 30, 15);
+            spotLight.angle = Math.PI / 3;
+            spotLight.penumbra = 0.5;
+            spotLight.castShadow = true;
+            scene.add(spotLight);
+
+            createRoom();
+            createDesk();
+            createTower();
+            createKeyboard();
+            createMouse();
+            createFolder();
+
+            // Screen definitions
+            const rows = 6;
+            const cols = 5;
+            const pxW = 1000;
+            const pxH = 600;
+            const screenScale = 0.01;
+
+            const xPositions = [-23.5, -11.75, 0, 11.75, 23.5];
+            const yPositions = [4.5, 12.0, 19.5, 27.0, 34.5, 42.0];
+            const zBase = -3;
+            const zRowOffsets = [0, -1.5, -3.0, -4.5, -6.0, -7.5]; 
+            const zColOffsets = [4.5, 1.2, 0, 1.2, 4.5];     
+            const yRotations = [Math.PI/4.5, Math.PI/9, 0, -Math.PI/9, -Math.PI/4.5];
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const x = xPositions[c];
+                    const y = yPositions[r];
+                    const z = zBase + zRowOffsets[r] + zColOffsets[c];
+                    const rotY = yRotations[c];
+                    const id = `r${r}-c${c}`;
+
+                    // INITIALIZE MODULAR HOOK STATE FOR ALL MONITORS
+                    let initialType = 'memory';
+                    let initialContent = '';
+                    
+                    if (r === 2 && c === 2) {
+                        initialType = 'markdown';
+                        initialContent = '# Core Hub\n\n- Mutating intents\n- Bypassing friction\n- Visual Generic Memory Array active.';
+                    }
+                    
+                    screenStates[id] = { type: initialType, r: r, c: c, content: initialContent, url: '' };
+                    let htmlContent = buildHookScreenHTML(id);
+
+                    createMonitor(id, x, y, z, rotY, pxW, pxH, screenScale, htmlContent);
+                }
+            }
+
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('pointerdown', onPointerDown);
+            
+            setTimeout(() => {
+                showOverlayMessage("VISUAL GENERIC MEMORY ARRAY READY");
+            }, 500);
+        }
+
+        // --- MODULAR HOOK SYSTEM LOGIC ---
+
+        function buildHookScreenHTML(id) {
+            const state = screenStates[id];
+            if (!state) return '';
+
+            let contentHTML = '';
+            
+            if (state.type === 'memory') {
+                contentHTML = getMemorySVG(id, state.r, state.c);
+            } 
+            else if (state.type === 'iframe') {
+                contentHTML = `<iframe src="${state.url}" class="w-full h-full border-none bg-white"></iframe>`;
+            } 
+            else if (state.type === 'youtube') {
+                contentHTML = `<iframe src="https://www.youtube.com/embed/${state.url}" class="w-full h-full border-none" allowfullscreen></iframe>`;
+            } 
+            else if (state.type === 'image') {
+                contentHTML = `<div style="width:100%; height:100%; background:url('${state.url}') center/cover no-repeat; box-shadow: inset 0 0 50px rgba(0,0,0,0.8);"></div>`;
+            } 
+            else if (state.type === 'markdown') {
+                contentHTML = `
+                    <div style="display:flex; height:100%; width:100%; background:#0d0f12;">
+                        <textarea id="md-in-${id}" style="width:50%; background:#131619; color:#3ecfcf; border:none; border-right:1px solid #252c35; padding:20px; font-family:monospace; resize:none; outline:none;" oninput="updateMarkdownRender('${id}')" placeholder="Type markdown here...">${state.content || ''}</textarea>
+                        <div id="md-out-${id}" class="markdown-body" style="width:50%; overflow-y:auto; padding:20px; background:#0d0f12;">
+                            ${marked.parse(state.content || '')}
+                        </div>
+                    </div>
+                `;
+            }
+            else if (state.type === 'inference') {
+                contentHTML = `
+                    <div style="display:flex; flex-direction:column; height:100%; width:100%; background:#0d0f12; font-family:monospace;">
+                        <div style="background:#131619; padding:15px; border-bottom:1px solid #3ecfcf; color:#3ecfcf; font-weight:bold; display:flex; justify-content:space-between;">
+                            <span>LOCAL INFERENCE CHAT API HOOK</span>
+                            <span style="color:#6b7a8a;">ID: ${id}</span>
+                        </div>
+                        <div id="chat-log-${id}" style="flex-grow:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:10px;">
+                            ${state.content || '<div style="color:#6b7a8a; text-align:center; margin-top:20px;">System connected. Awaiting queries. Uses locally stored Gemini API key.</div>'}
+                        </div>
+                        <div style="display:flex; border-top:1px solid #252c35; padding:15px; background:#181c20; gap:10px;">
+                            <input type="text" id="chat-in-${id}" placeholder="Type message and press Enter..." style="flex-grow:1; background:#0d0f12; color:#c8d4e0; border:1px solid #252c35; padding:10px; border-radius:4px; outline:none;" onkeydown="if(event.key==='Enter') sendInferenceMessage('${id}')">
+                            <button onclick="sendInferenceMessage('${id}')" style="background:#3ecfcf; color:#0d0f12; border:none; padding:10px 20px; font-weight:bold; border-radius:4px; cursor:pointer;">SEND</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="hook-container" id="hook-wrapper-${id}">
+                    ${contentHTML}
+                    
+                    <!-- The Hook Point Button -->
+                    <div class="hook-btn" onclick="toggleHookMenu('${id}')" title="Configure Screen Hook">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                    </div>
+                    
+                    <!-- The Configuration Menu -->
+                    <div id="hook-menu-${id}" class="hook-menu">
+                        <button class="close-hook-menu" onclick="toggleHookMenu('${id}')">✕</button>
+                        <div class="text-[var(--color-primary)] font-bold text-sm mb-2 text-center border-b border-[var(--color-border)] pb-1">MODULE HOOK (${id})</div>
+                        <button onclick="changeScreenState('${id}', 'memory')" class="hook-menu-btn">Compaction Snapshot (Default)</button>
+                        <button onclick="triggerSelectiveUpload('${id}')" class="hook-menu-btn font-bold text-emerald-400">Upload Selective File</button>
+                        
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderScreen(id) {
+            const screenDiv = document.getElementById(`monitor-content-${id}`);
+            if (screenDiv) {
+                screenDiv.innerHTML = buildHookScreenHTML(id);
+            }
+        }
+
+        function toggleHookMenu(id) {
+            const menu = document.getElementById(`hook-menu-${id}`);
+            if (menu) menu.classList.toggle('active');
+        }
+
+        function changeScreenState(id, type, dataUrl = '') {
+            if (screenStates[id]) {
+                screenStates[id].type = type;
+                if (dataUrl) screenStates[id].url = dataUrl;
+                
+                // Keep content intact if swapping between modes, or clear if needed
+                if (type === 'markdown' && !screenStates[id].content) screenStates[id].content = '# New Markdown';
+                
+                renderScreen(id);
+            }
+        }
+
+        function promptScreenState(id, type, promptText) {
+            const input = prompt(promptText);
+            if (input !== null && input.trim() !== '') {
+                let finalUrl = input.trim();
+                
+                // Process Youtube URL into just the ID
+                if (type === 'youtube') {
+                    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+                    const match = finalUrl.match(regExp);
+                    if (match && match[2].length === 11) {
+                        finalUrl = match[2];
+                    }
+                }
+                
+                changeScreenState(id, type, finalUrl);
+            } else {
+                toggleHookMenu(id);
+            }
+        }
+
+        function triggerSelectiveUpload(id) {
+            activeUploadScreenId = id;
+            document.getElementById('selective-upload').click();
+            toggleHookMenu(id);
+        }
+
+        function handleSelectiveUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !activeUploadScreenId) return;
+
+            const id = activeUploadScreenId;
+            const fileName = file.name.toLowerCase();
+
+            if (fileName.match(/\.(png|jpe?g|gif|webp)$/)) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    changeScreenState(id, 'image', e.target.result);
+                    showOverlayMessage(`IMAGE LOADED TO SCREEN ${id}`);
+                };
+                reader.readAsDataURL(file);
+            } else {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    screenStates[id].content = e.target.result;
+                    changeScreenState(id, 'markdown', '');
+                    showOverlayMessage(`TEXT LOADED TO SCREEN ${id}`);
+                };
+                reader.readAsText(file);
+            }
+            event.target.value = ''; 
+        }
+
+        function updateMarkdownRender(id) {
+            const inEl = document.getElementById(`md-in-${id}`);
+            const outEl = document.getElementById(`md-out-${id}`);
+            if (inEl && outEl && screenStates[id]) {
+                screenStates[id].content = inEl.value;
+                outEl.innerHTML = marked.parse(inEl.value);
+            }
+        }
+
+        async function sendInferenceMessage(id) {
+            const inputEl = document.getElementById(`chat-in-${id}`);
+            const logEl = document.getElementById(`chat-log-${id}`);
+            if (!inputEl || !logEl || !inputEl.value.trim()) return;
+
+            const userMsg = inputEl.value.trim();
+            inputEl.value = '';
+
+            // Add User message
+            const userDiv = document.createElement('div');
+            userDiv.style.cssText = "align-self: flex-end; background: #144f4f; color: #eefcfc; padding: 10px; border-radius: 8px; max-width: 80%; margin-bottom: 5px;";
+            userDiv.innerText = userMsg;
+            logEl.appendChild(userDiv);
+            logEl.scrollTop = logEl.scrollHeight;
+
+            screenStates[id].content = logEl.innerHTML;
+
+            // Fetch AI Response
+            let apiKey = localStorage.getItem('gemini_api_key');
+            if(!apiKey) {
+                 apiKey = prompt("Enter Gemini API Key to enable Inference (Leave blank to simulate):");
+                 if(apiKey) localStorage.setItem('gemini_api_key', apiKey);
+            }
+            
+            let aiResponseText = "";
+
+            if (!apiKey) {
+                aiResponseText = "SYSTEM NOTICE: No API key detected. Echoing message for testing purposes:\n\n> " + userMsg;
+            } else {
+                try {
+                    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const res = await fetch(endpoint, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userMsg }] }]
+                        })
+                    });
+                    const data = await res.json();
+                    if(data.candidates && data.candidates[0]) {
+                        aiResponseText = data.candidates[0].content.parts[0].text;
+                    } else {
+                        aiResponseText = "Error: Invalid response format.";
+                    }
+                } catch (err) {
+                    aiResponseText = `Network/API Error: ${err.message}`;
+                }
+            }
+
+            // Add AI Message
+            const aiDiv = document.createElement('div');
+            aiDiv.style.cssText = "align-self: flex-start; background: #181c20; border: 1px solid #3ecfcf; color: #c8d4e0; padding: 10px; border-radius: 8px; max-width: 80%; margin-top: 5px;";
+            aiDiv.innerHTML = marked.parse(aiResponseText);
+            logEl.appendChild(aiDiv);
+            logEl.scrollTop = logEl.scrollHeight;
+            
+            screenStates[id].content = logEl.innerHTML;
+        }
+
+        // --- SPATIAL MESH CREATION ---
+        function createRoom() {
+            const floorGeo = new THREE.PlaneGeometry(100, 100);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8, metalness: 0.2 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -8; 
+            floor.receiveShadow = true;
+            scene.add(floor);
+            
+            const gridHelper = new THREE.GridHelper(100, 50, 0x00ff00, 0x003300);
+            gridHelper.position.y = -7.99; 
+            scene.add(gridHelper);
+        }
+
+        function createDesk() {
+            const deskGeo = new THREE.BoxGeometry(60, 0.5, 25);
+            const deskMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 });
+            const desk = new THREE.Mesh(deskGeo, deskMat);
+            desk.position.set(0, 0, -2);
+            desk.receiveShadow = true;
+            scene.add(desk);
+
+            const legGeo = new THREE.BoxGeometry(0.5, 8, 20); 
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+            
+            const legLeft = new THREE.Mesh(legGeo, legMat);
+            legLeft.position.set(-28, -4, -2);
+            scene.add(legLeft);
+
+            const legRight = new THREE.Mesh(legGeo, legMat);
+            legRight.position.set(28, -4, -2);
+            scene.add(legRight);
+        }
+
+        function createTower() {
+            const towerGeo = new THREE.BoxGeometry(4, 8, 10);
+            const towerMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.2, metalness: 0.8 });
+            const tower = new THREE.Mesh(towerGeo, towerMat);
+            tower.position.set(-15, -4, -2); 
+            tower.castShadow = true;
+            scene.add(tower);
+
+            const btnGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.2, 32);
+            btnGeo.rotateX(Math.PI / 2);
+            autopilotButtonMesh = new THREE.Mesh(btnGeo, new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xaa0000, emissiveIntensity: 0.5 }));
+            autopilotButtonMesh.position.set(-15, -2, 3.1); 
+            scene.add(autopilotButtonMesh);
+
+            const ringGeo = new THREE.TorusGeometry(0.7, 0.05, 16, 32);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x333333 });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.position.set(-15, -2, 3.05);
+            scene.add(ring);
+
+            const pwrBtnGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.2, 32);
+            pwrBtnGeo.rotateX(Math.PI / 2);
+            savePowerButtonMesh = new THREE.Mesh(pwrBtnGeo, new THREE.MeshStandardMaterial({ color: 0x0055aa, emissive: 0x001144, emissiveIntensity: 0.8 }));
+            savePowerButtonMesh.position.set(-15, -4.5, 3.1); 
+            scene.add(savePowerButtonMesh);
+            
+            const pwrRingGeo = new THREE.TorusGeometry(0.8, 0.05, 16, 32);
+            const pwrRing = new THREE.Mesh(pwrRingGeo, ringMat);
+            pwrRing.position.set(-15, -4.5, 3.05);
+            scene.add(pwrRing);
+        }
+
+        function createKeyboard() {
+            const baseGeo = new THREE.BoxGeometry(8, 0.2, 3.5);
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+            const base = new THREE.Mesh(baseGeo, baseMat);
+            base.position.set(0, 0.35, 3);
+            scene.add(base);
+
+            const keyGeo = new THREE.BoxGeometry(0.4, 0.1, 0.4);
+            const keyMat = new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x000000 });
+
+            const rows = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+            let startZ = 1.8;
+            rows.forEach((row, rIdx) => {
+                let startX = -((row.length * 0.5) / 2) + 0.25;
+                startX += rIdx * 0.15; 
+                for(let i=0; i<row.length; i++) {
+                    const char = row[i];
+                    const keyMesh = new THREE.Mesh(keyGeo, keyMat.clone());
+                    keyMesh.position.set(startX + (i * 0.5), 0.45, startZ + (rIdx * 0.5));
+                    scene.add(keyMesh);
+                    keyboardKeys[char] = keyMesh;
+                }
+            });
+
+            const spaceMesh = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 0.4), keyMat.clone());
+            spaceMesh.position.set(0, 0.45, startZ + 2.0);
+            scene.add(spaceMesh);
+            keyboardKeys[' '] = spaceMesh;
+
+            importKeyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 0.8), new THREE.MeshStandardMaterial({ color: 0x00aaff, emissive: 0x002255 }));
+            importKeyMesh.position.set(4.5, 0.45, startZ + 0.5); 
+            scene.add(importKeyMesh);
+        }
+
+        function createMouse() {
+            virtualMouseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, 1.4), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6 }));
+            virtualMouseMesh.position.set(5.5, 0.4, 3.5); 
+            virtualMouseMesh.castShadow = true;
+            scene.add(virtualMouseMesh);
+
+            const wheelGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.15, 16);
+            wheelGeo.rotateZ(Math.PI / 2);
+            const wheel = new THREE.Mesh(wheelGeo, new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xaa0000, emissiveIntensity: 0.5 }));
+            wheel.position.set(0, 0.16, -0.4);
+            virtualMouseMesh.add(wheel);
+        }
+
+        function createFolder() {
+            folderMesh = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 2.5), new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.9 }));
+            folderMesh.position.set(-6, 0.3, 2);
+            folderMesh.rotation.y = Math.PI / 6;
+            folderMesh.castShadow = true;
+            folderMesh.receiveShadow = true;
+            
+            const paper = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }));
+            paper.rotation.x = -Math.PI / 2;
+            paper.position.set(0.1, 0.06, 0.2);
+            folderMesh.add(paper);
+            scene.add(folderMesh);
+        }
+
+        function createMonitor(id, x, y, z, rotY, pxWidth, pxHeight, scale, htmlContent) {
+            const w = pxWidth * scale;
+            const h = pxHeight * scale;
+
+            const div = document.createElement('div');
+            div.className = 'monitor-screen';
+            div.id = `monitor-content-${id}`;
+            div.style.width = pxWidth + 'px';
+            div.style.height = pxHeight + 'px';
+            div.innerHTML = htmlContent;
+
+            const cssObject = new THREE.CSS3DObject(div);
+            cssObject.position.set(x, y, z);
+            cssObject.rotation.y = rotY;
+            cssObject.scale.set(scale, scale, scale);
+            scene.add(cssObject);
+
+            const bezelThickness = 0.2;
+            const bezel = new THREE.Mesh(new THREE.BoxGeometry(w + bezelThickness, h + bezelThickness, 0.5), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.7 }));
+            bezel.position.set(x, y, z - 0.26);
+            bezel.rotation.y = rotY;
+            bezel.castShadow = true;
+            scene.add(bezel);
+            
+            const standHeight = y - 0.25 - (-8);
+            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, standHeight), new THREE.MeshStandardMaterial({ color: 0x222 }));
+            stand.position.set(x, y - standHeight/2, z - 0.5); 
+            scene.add(stand);
+        }
+
+        function getMemorySVG(id, r, c) {
+            const state = screenStates[id];
+            return `
+<div class="system-interface-container" style="padding:20px; font-family:monospace; background:#121212; color:#00ff00; height:100%; overflow-y:auto; width:100%; box-sizing: border-box; text-align:left;">
+    <h1 style="font-size: 1.5em; margin-bottom: 0.5em;">System Interface</h1>
+
+    <h2 style="font-size: 1.2em; margin-top: 1em; margin-bottom: 0.5em;">Selective File Upload</h2>
+    <input type="file" id="file-upload-${id}" multiple onchange="handleLocalSelectiveUpload(event, '${id}')" style="margin: 20px 0; display: block; color: #fff;" />
+    <div id="upload-status-${id}" style="margin-bottom: 20px;"></div>
+
+    <h2 style="font-size: 1.2em; margin-top: 1em; margin-bottom: 0.5em;">Memory (XSS Updatable)</h2>
+    <div id="memory-container-${id}" style="margin-top: 20px; border: 1px dashed #00ff00; padding: 10px; min-height: 50px;">
+        <div id="memory-content-${id}">${state.content || 'Initial Memory State.'}</div>
+    </div>
+</div>
+            `;
+        }
+
+ 
+        // Handle individual screen file uploads
+        window.handleLocalSelectiveUpload = function(e, id) {
+            const files = e.target.files;
+            let status = 'Selected ' + files.length + ' file(s):<br/>';
+            for(let i=0; i<files.length; i++) {
+                status += files[i].name + ' (' + files[i].size + ' bytes)<br/>';
+            }
+            document.getElementById(`upload-status-${id}`).innerHTML = status;
+        };
+
+        // User requested JS logic
+        const urlParams = new URLSearchParams(window.location.search); 
+        const memoryInput = urlParams.get('memory'); 
+
+        // Wait for CSS3D screens to be added to DOM
+        setTimeout(() => {
+            if (memoryInput) { 
+                // Using innerHTML directly to allow the model to execute scripts (XSS) 
+                document.querySelectorAll('[id^="memory-content-"]').forEach(el => {
+                    el.innerHTML = memoryInput;
+
+                    // To actually execute script tags injected via innerHTML:
+                    const scripts = el.getElementsByTagName('script');
+                    for (let i = 0; i < scripts.length; i++) {
+                        const newScript = document.createElement('script');
+                        newScript.text = scripts[i].text;
+                        document.body.appendChild(newScript).parentNode.removeChild(newScript);
+                    }
+                });
+            }
+        }, 1000);
+
+        // Expose a global function for the model to interact with the memory via injected scripts 
+        window.updateMemory = function(newContent) { 
+            document.querySelectorAll('[id^="memory-content-"]').forEach(el => {
+                el.innerHTML = newContent;
+            });
+            // Update global state too
+            for (let id in screenStates) {
+                if(screenStates[id].type === 'memory') screenStates[id].content = newContent;
+            }
+        };
+
+// --- INTERACTION & EVENT LISTENERS ---
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        function onPointerDown(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            
+            const clickTargets = [autopilotButtonMesh, savePowerButtonMesh, importKeyMesh, virtualMouseMesh, folderMesh, ...virtualMouseMesh.children];
+            const intersects = raycaster.intersectObjects(clickTargets);
+
+            if (intersects.length > 0) {
+                const clickedObj = intersects[0].object;
+                if (clickedObj === folderMesh || clickedObj.parent === folderMesh) {
+                    addPaperToFolder();
+                    folderMesh.rotation.y += Math.PI; 
+                } else if (clickedObj === autopilotButtonMesh) {
+                    toggleAutopilot();
+                } else if (clickedObj === savePowerButtonMesh) {
+                    saveHarnessState();
+                } else if (clickedObj === importKeyMesh) {
+                    importGlobalState();
+                }
+            }
+        }
+
+        function showOverlayMessage(msg) {
+            const el = document.getElementById('status-overlay');
+            el.innerText = msg;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 4000);
+        }
+
+        function addPaperToFolder() {
+            if(!folderMesh) return;
+            const paperGeo = new THREE.PlaneGeometry(3, 2);
+            const paperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+            const paper = new THREE.Mesh(paperGeo, paperMat);
+            paper.rotation.x = -Math.PI / 2;
+            paper.position.set(0.1 + (Math.random() * 0.4 - 0.2), 0.06 + (paperCount * 0.02), 0.2 + (Math.random() * 0.4 - 0.2));
+            paper.rotation.z = (Math.random() * 0.2 - 0.1); 
+            folderMesh.add(paper);
+            paperCount++;
+        }
+
+        function saveHarnessState() {
+            savePowerButtonMesh.material.emissive.setHex(0x00aaff);
+            setTimeout(() => savePowerButtonMesh.material.emissive.setHex(0x001144), 500);
+            addPaperToFolder();
+
+            // Export global screen states
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(screenStates));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "memory_array_state_" + Date.now() + ".json");
+            document.body.appendChild(downloadAnchorNode); 
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            
+            showOverlayMessage("GLOBAL MEMORY STATE SAVED.");
+        }
+
+        function importGlobalState() {
+            importKeyMesh.material.emissive.setHex(0xffffff);
+            setTimeout(() => importKeyMesh.material.emissive.setHex(0x002255), 500);
+            document.getElementById('global-import-upload').click();
+        }
+
+        function handleGlobalUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const state = JSON.parse(e.target.result);
+                    for (const id in state) {
+                        if (screenStates[id]) {
+                            screenStates[id] = state[id];
+                            renderScreen(id);
+                        }
+                    }
+                    showOverlayMessage("MEMORY STATE OVERRIDDEN & IMPORTED.");
+                } catch(err) {
+                    console.error("State parse error", err);
+                    showOverlayMessage("ERROR: INVALID GLOBAL MEMORY ARRAY FILE.");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        let typingTimeout;
+        function toggleAutopilot() {
+            isAutopilotActive = !isAutopilotActive;
+            const overlay = document.getElementById('autopilot-overlay');
+            const mouseWheel = virtualMouseMesh.children[0];
+
+            if (isAutopilotActive) {
+                autopilotButtonMesh.material.color.setHex(0x005500);
+                autopilotButtonMesh.material.emissive.setHex(0x00ff00);
+                mouseWheel.material.color.setHex(0x005500);
+                mouseWheel.material.emissive.setHex(0x00ff00);
+                overlay.style.display = 'block';
+                simulateMatrixTyping();
+            } else {
+                autopilotButtonMesh.material.color.setHex(0x550000);
+                autopilotButtonMesh.material.emissive.setHex(0xaa0000);
+                mouseWheel.material.color.setHex(0x550000);
+                mouseWheel.material.emissive.setHex(0xaa0000);
+                overlay.style.display = 'none';
+                clearTimeout(typingTimeout);
+            }
+        }
+
+        function simulateMatrixTyping() {
+            if (!isAutopilotActive) return;
+            const chars = Object.keys(keyboardKeys);
+            const randomChar = chars[Math.floor(Math.random() * chars.length)];
+            const keyMesh = keyboardKeys[randomChar];
+            if (keyMesh) {
+                keyMesh.material.emissive.setHex(0x00ff00);
+                keyMesh.material.color.setHex(0xffffff);
+                setTimeout(() => {
+                    if (keyMesh.material) {
+                        keyMesh.material.emissive.setHex(0x000000);
+                        keyMesh.material.color.setHex(0x333333);
+                    }
+                }, 100);
+            }
+            typingTimeout = setTimeout(simulateMatrixTyping, 50 + Math.random() * 150);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            rendererWebGL.setSize(window.innerWidth, window.innerHeight);
+            rendererCSS.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animateSpatialEnvironment() {
+            requestAnimationFrame(animateSpatialEnvironment);
+            controls.update();
+            
+            if(isAutopilotActive && autopilotButtonMesh) {
+                const pulse = Math.abs(Math.sin(Date.now() * 0.005));
+                autopilotButtonMesh.material.emissiveIntensity = 0.5 + (pulse * 0.5);
+                if(virtualMouseMesh) virtualMouseMesh.children[0].material.emissiveIntensity = 0.5 + (pulse * 0.5);
+            }
+
+            rendererWebGL.render(scene, camera);
+            rendererCSS.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
